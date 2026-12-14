@@ -11,6 +11,8 @@ body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-se
 #final{display:none;max-width:720px;margin:12px auto;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:0;text-align:center}
 #final .label{font-size:12px;color:var(--muted);letter-spacing:.2em}
 #finalCells{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+#copyFinalBtn{margin-top:10px}
+#copyFinalBtn.copied{background:var(--accent);color:#fff;border-color:var(--accent)}
 .fcell{width:30px;height:38px;border:1px solid var(--line);border-radius:0;background:#ffffff;position:relative;font-size:19px;line-height:38px}
 .fcell small{position:absolute;top:1px;left:3px;font-size:9px;color:#4682b4;line-height:1}
 main{display:flex;flex-direction:column;gap:6px;align-items:center;padding:2px 2px 16px}
@@ -76,7 +78,7 @@ input[type=range]{accent-color:var(--accent);width:min(220px,40vw);vertical-alig
 </details>
 </section>
 </main>
-<div id="final"><div class="label">最 終 回 答</div><div id="finalCells"></div></div>
+<div id="final"><div class="label">最 終 回 答</div><div id="finalCells"></div><button id="copyFinalBtn" type="button">最終解答をコピー</button></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -105,6 +107,37 @@ for(let r=0;r<R;r++)for(let c=0;c<C;c++){
 }
 const finalEl=document.getElementById('finalCells');
 DOUBLES.forEach(([r,c],i)=>{const d=document.createElement('div');d.className='fcell';d.id='f_'+r+'_'+c;d.innerHTML='<small>'+String.fromCharCode(65+i)+'</small><span></span>';finalEl.appendChild(d);});
+const copyFinalBtn=document.getElementById('copyFinalBtn');
+let copyResetTimer=null;
+copyFinalBtn.addEventListener('click',async()=>{
+  const text=DOUBLES.map(([r,c])=>state[r+'_'+c]||'').join('');
+  let copied=false;
+  try{
+    if(navigator.clipboard&&window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+      copied=true;
+    }
+  }catch(e){console.error(e);}
+  if(!copied){
+    const ta=document.createElement('textarea');
+    ta.value=text;
+    ta.setAttribute('readonly','');
+    ta.style.position='fixed';
+    ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0,text.length);
+    try{copied=document.execCommand('copy');}catch(e){console.error(e);}
+    ta.remove();
+  }
+  copyFinalBtn.textContent=copied?'コピーしました':'コピーできませんでした';
+  copyFinalBtn.classList.toggle('copied',copied);
+  clearTimeout(copyResetTimer);
+  copyResetTimer=setTimeout(()=>{
+    copyFinalBtn.textContent='最終解答をコピー';
+    copyFinalBtn.classList.remove('copied');
+  },2000);
+});
 function clueEl(run){
   const d=document.createElement('div');d.className='clue';d.id='clue_'+run.d+'_'+run.n;
   d.innerHTML='<b>'+run.n+'</b>'+escapeHtml(DATA.clues[run.d][run.n]||'')+' <span class="len">('+run.cells.length+')</span>';
